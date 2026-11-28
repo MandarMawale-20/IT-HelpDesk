@@ -51,8 +51,8 @@ retrieval:
 
 embeddings:
   enabled: true
-  embedder: "sentence_transformers"
-  model: "sentence-transformers/all-MiniLM-L6-v2"
+  embedder: "gemini"
+  model: "gemini-embedding-2"
   chroma_path: ".chroma"
   collection: "kb_chunks"
   n_results: 8

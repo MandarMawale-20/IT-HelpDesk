@@ -18,6 +18,8 @@
     textarea, input, select { width: 100%; padding: 8px; margin: 6px 0; box-sizing: border-box; }
     button { padding: 8px 14px; background: #0969da; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
     pre { background: #f6f8fa; padding: 8px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
+    .meta-row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; margin-bottom: 10px; }
+    .meta-box { background: #f6f8fa; padding: 6px 10px; border-radius: 6px; border: 1px solid #d0d7de; }
   </style>
 </head>
 <body>
@@ -29,10 +31,9 @@
         <label>User (Session)</label>
         <select id="userSelect">
           <option value="amit.s">amit.s (Engineering)</option>
-          <option value="neha.r">neha.r (Product)</option>
-          <option value="rahul.m">rahul.m (Finance)</option>
-          <option value="sana.k">sana.k (Design)</option>
-          <option value="arjun.t">arjun.t (Operations)</option>
+          <option value="neha.r">neha.r (Finance)</option>
+          <option value="rahul.m">rahul.m (Sales)</option>
+          <option value="sana.k">sana.k (HR)</option>
           <option value="vikram.p">vikram.p (Unknown)</option>
           <option value="it.agent">it.agent (Agent)</option>
         </select>
@@ -45,6 +46,13 @@
         <h3>Knowledge Base</h3>
         <div id="kbList"></div>
       </div>
+      <div class="card">
+        <h3>HITL Audit Log</h3>
+        <table>
+          <thead><tr><th>Actor</th><th>Conv</th><th>Field</th><th>Old → New</th><th>Reason</th></tr></thead>
+          <tbody id="auditTable"></tbody>
+        </table>
+      </div>
     </div>
     <div>
       <div class="card">
@@ -55,12 +63,50 @@
         </table>
       </div>
       <div class="card" id="detailCard" style="display:none;">
-        <h3>Conversation Detail</h3>
-        <pre id="detailJson"></pre>
+        <h3>Decision Visibility &amp; Trace</h3>
+        <div id="decisionSummary" class="meta-row"></div>
+        <p><strong>Why:</strong> <span id="decisionReason"></span></p>
+        <h4>Pipeline Trace</h4>
+        <table>
+          <thead><tr><th>#</th><th>Step</th><th>Status</th><th>Detail</th><th>ms</th></tr></thead>
+          <tbody id="traceTable"></tbody>
+        </table>
+        <hr />
+        <h4>Human-in-the-Loop Override (Requires <code>it.agent</code>)</h4>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+          <div>
+            <label>Category</label>
+            <input id="ovCategory" placeholder="e.g. Network > VPN" />
+          </div>
+          <div>
+            <label>Priority</label>
+            <select id="ovPriority">
+              <option value="">(unchanged)</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+          <div>
+            <label>Outcome</label>
+            <select id="ovOutcome">
+              <option value="">(unchanged)</option>
+              <option value="ANSWERED">ANSWERED</option>
+              <option value="TICKET_RAISED">TICKET_RAISED</option>
+              <option value="REFUSED">REFUSED</option>
+            </select>
+          </div>
+        </div>
+        <label>Override Reason (required)</label>
+        <input id="ovReason" placeholder="Explain why you are overriding this decision..." />
+        <button onclick="submitOverride()">Apply Override</button>
+        <span id="ovStatus" style="margin-left:10px; font-size:13px;"></span>
       </div>
     </div>
   </div>
   <script>
+    let selectedConvId = null;
+
     async function sendChat() {
       const user = document.getElementById('userSelect').value;
       const message = document.getElementById('msgInput').value;
@@ -71,26 +117,66 @@
       });
       const data = await res.json();
       document.getElementById('chatReply').textContent = JSON.stringify(data, null, 2);
-      loadConversations();
+      await loadConversations();
+      if (data.conversation_id) showDetail(data.conversation_id);
     }
+
     async function loadConversations() {
       const res = await fetch('/conversations');
       const rows = await res.json();
-      const tbody = document.getElementById('convTable');
-      tbody.innerHTML = rows.map(r => `
+      document.getElementById('convTable').innerHTML = rows.map(r => `
         <tr onclick="showDetail('${r.id}')" style="cursor:pointer">
           <td>${r.user_id}</td><td>${r.category}</td><td>${r.priority}</td>
-          <td><span class="badge ${r.outcome}">${r.outcome}</span></td>
+          <td><span class="badge ${r.outcome}">${r.outcome}</span>${r.overridden ? ' (HITL)' : ''}</td>
           <td>${r.kb_id || r.ticket_id || '-'}</td>
           <td>${r.flags}</td>
         </tr>`).join('');
     }
+
     async function showDetail(id) {
+      selectedConvId = id;
       const res = await fetch('/conversations/' + id);
       const data = await res.json();
       document.getElementById('detailCard').style.display = 'block';
-      document.getElementById('detailJson').textContent = JSON.stringify(data, null, 2);
+      document.getElementById('decisionSummary').innerHTML = `
+        <div class="meta-box"><strong>Rule:</strong> ${data.rule_id}</div>
+        <div class="meta-box"><strong>Retrieval:</strong> ${data.retrieval_mode}</div>
+        <div class="meta-box"><strong>LLM:</strong> ${data.llm_status}</div>
+        <div class="meta-box"><strong>KB Score:</strong> ${data.kb_score ?? '-'}</div>
+        <div class="meta-box"><strong>Flags:</strong> ${data.flags}</div>
+      `;
+      document.getElementById('decisionReason').textContent = data.reason;
+      document.getElementById('traceTable').innerHTML = (data.trace || []).map(t => `
+        <tr><td>${t.seq}</td><td>${t.name}</td><td>${t.status}</td><td>${t.detail}</td><td>${t.ms}</td></tr>
+      `).join('');
+      document.getElementById('ovCategory').value = '';
+      document.getElementById('ovPriority').value = '';
+      document.getElementById('ovOutcome').value = '';
+      document.getElementById('ovReason').value = '';
+      document.getElementById('ovStatus').textContent = '';
     }
+
+    async function submitOverride() {
+      if (!selectedConvId) return;
+      const user = document.getElementById('userSelect').value;
+      const body = {
+        category: document.getElementById('ovCategory').value || null,
+        priority: document.getElementById('ovPriority').value || null,
+        outcome: document.getElementById('ovOutcome').value || null,
+        reason: document.getElementById('ovReason').value
+      };
+      const res = await fetch(`/conversations/${selectedConvId}/override`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-User': user},
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      document.getElementById('ovStatus').textContent = res.ok ? 'Override saved!' : (data.detail || 'Error');
+      await loadConversations();
+      await loadAudit();
+      await showDetail(selectedConvId);
+    }
+
     async function loadKB() {
       const res = await fetch('/kb');
       const items = await res.json();
@@ -98,8 +184,18 @@
         `<div><strong>${k.kb_id}</strong>: ${k.title} ${k.quarantined ? '<span class="badge REFUSED">QUARANTINED</span>' : ''}</div>`
       ).join('');
     }
+
+    async function loadAudit() {
+      const res = await fetch('/audit');
+      const rows = await res.json();
+      document.getElementById('auditTable').innerHTML = rows.map(a => `
+        <tr><td>${a.actor}</td><td>${a.conversation_id}</td><td>${a.field}</td><td>${a.old_value} → ${a.new_value}</td><td>${a.reason}</td></tr>
+      `).join('');
+    }
+
     loadConversations();
     loadKB();
+    loadAudit();
   </script>
 </body>
 </html>
