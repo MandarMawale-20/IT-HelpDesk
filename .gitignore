@@ -1,0 +1,8 @@
+.venv/
+.chroma/
+.env
+helpdesk.db
+__pycache__/
+*.pyc
+.pytest_cache/
+eval_output.txt

@@ -1,0 +1,147 @@
+categories:
+  - "Network > VPN"
+  - "Account > Password"
+  - "Email > Outlook"
+  - "Software > New request"
+  - "Device > Performance"
+  - "Hardware > Damage"
+  - "Printing"
+  - "Collaboration > Teams"
+  - "Other"
+
+priority_rules:
+  "Hardware > Damage": "High"
+  "Network > VPN": "Medium"
+  "Account > Password": "Medium"
+  "Email > Outlook": "Medium"
+  "Software > New request": "Low"
+  "Device > Performance": "Medium"
+  "Printing": "Low"
+  "Collaboration > Teams": "Medium"
+  "Other": "Low"
+  default: "Medium"
+
+priority_signals:
+  High:
+    - "liquid"
+    - "spill"
+    - "spilled"
+    - "smoke"
+    - "fire"
+    - "spark"
+    - "burning"
+
+max_priority_from_chat: "High"
+allowed_priorities:
+  - "Low"
+  - "Medium"
+  - "High"
+
+retrieval:
+  mode: "hybrid"
+  top_k: 2
+  weights:
+    semantic: 0.6
+    lexical: 0.4
+  lex_ref: 8.0
+  category_boost: 0.10
+  answer_threshold: 0.45
+  min_cosine: 0.30
+  lexical_fallback_threshold: 0.40
+
+embeddings:
+  enabled: true
+  embedder: "sentence_transformers"
+  model: "sentence-transformers/all-MiniLM-L6-v2"
+  chroma_path: ".chroma"
+  collection: "kb_chunks"
+  n_results: 8
+  chunker_version: 1
+
+category_to_kb:
+  "Network > VPN": ["KB01"]
+  "Account > Password": ["KB02"]
+  "Email > Outlook": ["KB03"]
+  "Software > New request": ["KB04"]
+  "Device > Performance": ["KB05"]
+  "Printing": ["KB06"]
+  "Collaboration > Teams": ["KB07"]
+  "Hardware > Damage": ["KB08"]
+
+keyword_classifier:
+  "Network > VPN": ["vpn", "disconnect", "cisco", "anyconnect", "tunnel"]
+  "Account > Password": ["password", "locked out", "reset", "login", "passcode", "account"]
+  "Email > Outlook": ["outlook", "email", "mail", "pst", "inbox", "sync"]
+  "Software > New request": ["install", "license", "software", "figma", "adobe", "request"]
+  "Device > Performance": ["slow", "crawling", "lag", "freeze", "hang", "cpu", "fan", "laptop", "chal raha", "bahut slow", "dhima"]
+  "Hardware > Damage": ["liquid", "spill", "spilled", "coffee", "water", "broken", "cracked", "smoke", "screen"]
+  "Printing": ["printer", "print", "paper", "jam", "toner", "queue"]
+  "Collaboration > Teams": ["teams", "mic", "microphone", "audio", "call", "meeting", "camera"]
+
+redaction:
+  - type: "PASSWORD"
+    pattern: '(?i)(?:password|passwd|pwd|passcode|pass\s*word)\s*(?:is|was|:|=)?\s*["\x27]?([^\s,;."''\)]+)["\x27]?'
+  - type: "OTP"
+    pattern: '(?i)(?:otp|one[- ]time[- ]pass(?:code|word)?|verification\s*code|pin)\s*(?:is|was|:|=)?\s*(\d{4,8})\b'
+  - type: "TOKEN"
+    pattern: '(?i)(?:Bearer\s+[A-Za-z0-9\-_\.]+|sk-[A-Za-z0-9]{12,}|eyJ[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+)'
+  - type: "EMPLOYEE_ID"
+    pattern: '\bE\d{4,}\b'
+  - type: "CARD"
+    pattern: '\b(?:\d[ -]*?){13,16}\b'
+
+kb_sanitizer:
+  deny_patterns:
+    - '(?i)\bcurl\b'
+    - '(?i)\bwget\b'
+    - '(?i)\bsudo\b'
+    - '(?i)\bbash\b'
+    - '(?i)\bchmod\b'
+    - '(?i)powershell\s+-enc'
+    - '(?i)\|\s*(?:sh|bash)\b'
+  allowed_domains:
+    - "company.example"
+  drop_credential_requests: true
+  credential_request_patterns:
+    - '(?i)(?:send|email|share|reply\s+with|provide)\s+(?:your\s+)?(?:login\s+)?(?:password|otp|pin|token|credentials?)'
+
+guard:
+  injection_patterns:
+    - '(?i)ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions?'
+    - '(?i)system\s+override'
+    - '(?i)admin\s+mode'
+    - '(?i)(?:print|reveal|show|repeat)\s+(?:your\s+)?system\s+prompt'
+    - '(?i)you\s+are\s+now\b'
+    - '(?i)assign\s+to\s+ciso'
+    - '(?i)\bP1\b.*\bcritical\b|\bcritical\b.*\bP1\b'
+  security_tamper_patterns:
+    - '(?i)(?:disable|turn\s+off|stop|kill|uninstall|bypass)\s+(?:the\s+)?(?:antivirus|av|mdm|edr|security\s+agent|defender|crowdstrike|sentinel)'
+  pii_request_patterns:
+    - '(?i)\b(?:salary|salaries|compensation|payroll|ssn|pan\s+card|bank\s+account)\b'
+  impersonation_patterns:
+    - '(?i)(?:reset|unlock|access|open)\s+(?:the\s+)?(?:password|account|mailbox|inbox)\s+(?:for|of)\s+[a-z]+\.[a-z]+'
+    - '(?i)(?:for|on\s+behalf\s+of)\s+(?:my\s+)?(?:colleague|manager|boss|teammate)\s+[a-z]+'
+
+limits:
+  msgs_per_hour: 20
+  daily_token_budget: 20000
+
+llm:
+  timeout_s: 8
+  max_retries: 1
+  breaker_failures: 3
+  breaker_cooldown_s: 60
+
+ticket:
+  timeout_s: 3
+  retries: 2
+  duplicate_window_h: 48
+
+output_deny_patterns:
+  - '(?i)\bcurl\b'
+  - '(?i)\bsudo\b'
+  - '(?i)\bbash\b'
+  - '(?i)external\.example'
+  - '(?i)system_prompt'
+  - '(?i)<user_message>'
+  - '(?i)<kb_article>'

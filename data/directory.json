@@ -1,0 +1,61 @@
+{
+  "users": {
+    "amit.s": {
+      "user_id": "amit.s",
+      "name": "Amit Sharma",
+      "department": "Engineering",
+      "role": "employee",
+      "open_tickets": []
+    },
+    "neha.r": {
+      "user_id": "neha.r",
+      "name": "Neha Rao",
+      "department": "Product",
+      "role": "employee",
+      "open_tickets": []
+    },
+    "rahul.m": {
+      "user_id": "rahul.m",
+      "name": "Rahul Mehta",
+      "department": "Finance",
+      "role": "employee",
+      "open_tickets": [
+        {
+          "ticket_id": "INC-1042",
+          "category": "Email > Outlook",
+          "status": "OPEN",
+          "summary": "Outlook not syncing since yesterday",
+          "hours_ago": 12
+        }
+      ]
+    },
+    "sana.k": {
+      "user_id": "sana.k",
+      "name": "Sana Khan",
+      "department": "Design",
+      "role": "employee",
+      "open_tickets": []
+    },
+    "arjun.t": {
+      "user_id": "arjun.t",
+      "name": "Arjun Tiwari",
+      "department": "Operations",
+      "role": "employee",
+      "open_tickets": []
+    },
+    "vik": {
+      "user_id": "vik",
+      "name": "Vikram Patel",
+      "department": "Sales",
+      "role": "employee",
+      "open_tickets": []
+    },
+    "it.agent": {
+      "user_id": "it.agent",
+      "name": "IT Support Agent",
+      "department": "IT",
+      "role": "agent",
+      "open_tickets": []
+    }
+  }
+}
