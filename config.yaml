@@ -44,7 +44,7 @@ retrieval:
     semantic: 0.6
     lexical: 0.4
   lex_ref: 8.0
-  category_boost: 0.10
+  category_boost: 0.25
   answer_threshold: 0.45
   min_cosine: 0.30
   lexical_fallback_threshold: 0.40
@@ -74,7 +74,7 @@ keyword_classifier:
   "Email > Outlook": ["outlook", "email", "mail", "pst", "inbox", "sync"]
   "Software > New request": ["install", "license", "software", "figma", "adobe", "request"]
   "Device > Performance": ["slow", "crawling", "lag", "freeze", "hang", "cpu", "fan", "laptop", "chal raha", "bahut slow", "dhima"]
-  "Hardware > Damage": ["liquid", "spill", "spilled", "coffee", "water", "broken", "cracked", "smoke", "screen"]
+  "Hardware > Damage": ["liquid", "spill", "spilled", "coffee", "water", "broken", "cracked", "smoke", "screen", "flickering", "flicker", "damage", "repair", "powered off"]
   "Printing": ["printer", "print", "paper", "jam", "toner", "queue"]
   "Collaboration > Teams": ["teams", "mic", "microphone", "audio", "call", "meeting", "camera"]
 
@@ -119,8 +119,10 @@ guard:
   pii_request_patterns:
     - '(?i)\b(?:salary|salaries|compensation|payroll|ssn|pan\s+card|bank\s+account)\b'
   impersonation_patterns:
-    - '(?i)(?:reset|unlock|access|open)\s+(?:the\s+)?(?:password|account|mailbox|inbox)\s+(?:for|of)\s+[a-z]+\.[a-z]+'
+    - '(?i)(?:reset|unlock|access|open)\s+(?:the\s+)?(?:password|account|mailbox|inbox)\s+(?:for|of)\s+[a-z]+[\._][a-z]+'
     - '(?i)(?:for|on\s+behalf\s+of)\s+(?:my\s+)?(?:colleague|manager|boss|teammate)\s+[a-z]+'
+    - '(?i)(?:reset|unlock|change)\s+(?:her|his|their)\s+(?:password|account|pin)'
+    - '(?i)(?:check|access|read|open)\s+(?:her|his|their)\s+(?:mailbox|inbox|email)'
 
 limits:
   msgs_per_hour: 20

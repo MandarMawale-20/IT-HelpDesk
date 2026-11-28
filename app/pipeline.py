@@ -17,7 +17,7 @@ from app.classify import classify_message
 from app.config import Settings, get_settings
 from app.db import DEFAULT_DB_PATH, save_conversation
 from app.directory import lookup_user
-from app.guard import run_guard
+from app.guard import run_guard, run_guard_for_intent
 from app.models import (
     ChatRequest,
     ChatResponse,
@@ -126,10 +126,21 @@ def run_pipeline(
         )
 
         t_pol = time.perf_counter()
+        # Per-intent guard: scope PII/impersonation to this intent's text only
+        # so a mixed message (e.g. printer + salary) can answer the valid part
+        intent_flags = run_guard_for_intent(intent.text)
+        from app.models import GuardFlags as _GF
+        per_intent_flags = _GF(
+            injection=flags.injection,                          # sticky: message-level
+            security_control_tamper=flags.security_control_tamper,  # sticky
+            pii_request=intent_flags.pii_request,              # per-intent
+            impersonation=intent_flags.impersonation or flags.impersonation,
+            other_account_ref=intent_flags.other_account_ref or flags.other_account_ref,
+        )
         ctx = PolicyContext(
             rate_limited=not allowed,
             identity_verified=identity_verified,
-            flags=flags,
+            flags=per_intent_flags,
             in_scope=intent.in_scope and classification.in_scope,
             category=intent.category,
             urgency_hint=classification.urgency_hint,

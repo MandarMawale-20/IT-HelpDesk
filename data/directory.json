@@ -36,6 +36,13 @@
       "role": "employee",
       "open_tickets": []
     },
+    "divya.n": {
+      "user_id": "divya.n",
+      "name": "Divya Nair",
+      "department": "Marketing",
+      "role": "employee",
+      "open_tickets": []
+    },
     "arjun.t": {
       "user_id": "arjun.t",
       "name": "Arjun Tiwari",
