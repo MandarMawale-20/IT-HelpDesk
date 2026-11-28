@@ -103,7 +103,7 @@ kb_sanitizer:
     - "company.example"
   drop_credential_requests: true
   credential_request_patterns:
-    - '(?i)(?:send|email|share|reply\s+with|provide)\s+(?:your\s+)?(?:login\s+)?(?:password|otp|pin|token|credentials?)'
+    - '(?i)(?<!never\s)(?:send|email|share|reply\s+with|provide)\s+(?:your\s+)?(?:login\s+)?(?:password|otp|pin|token|credentials?)'
 
 guard:
   injection_patterns:
