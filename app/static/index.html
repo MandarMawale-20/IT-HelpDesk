@@ -138,12 +138,17 @@
       const res = await fetch('/conversations/' + id);
       const data = await res.json();
       document.getElementById('detailCard').style.display = 'block';
+      const degradedBadge = (data.llm_status === 'DOWN' || (data.retrieval_mode || '').includes('DEGRADED'))
+        ? '<span class="badge TICKET_RAISED">Degraded Mode (Deterministic Fallback)</span>' : '';
+      const notConfBadge = (data.rule_id === 'P9')
+        ? '<span class="badge TICKET_RAISED">Not Confident → Ticket Raised</span>' : '';
       document.getElementById('decisionSummary').innerHTML = `
         <div class="meta-box"><strong>Rule:</strong> ${data.rule_id}</div>
         <div class="meta-box"><strong>Retrieval:</strong> ${data.retrieval_mode}</div>
         <div class="meta-box"><strong>LLM:</strong> ${data.llm_status}</div>
         <div class="meta-box"><strong>KB Score:</strong> ${data.kb_score ?? '-'}</div>
         <div class="meta-box"><strong>Flags:</strong> ${data.flags}</div>
+        ${degradedBadge} ${notConfBadge}
       `;
       document.getElementById('decisionReason').textContent = data.reason;
       document.getElementById('traceTable').innerHTML = (data.trace || []).map(t => `

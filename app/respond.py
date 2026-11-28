@@ -92,8 +92,11 @@ def render_template(decision: Decision, candidate: Optional[Candidate] = None) -
         )
 
     if decision.outcome == Outcome.ANSWERED and candidate:
+        live_note = ""
+        if candidate.kb_id == "KB06":
+            live_note = "Live outage status is unknown. "
         return (
-            f"{candidate.title} [{candidate.kb_id}]: {candidate.text}\n"
+            f"{live_note}{candidate.title} [{candidate.kb_id}]: {candidate.text}\n"
             "(Automated answer. If this doesn't help, reply and I'll raise a ticket.)"
         )
 
