@@ -140,6 +140,16 @@ def api_audit() -> list:
         conn.close()
 
 
+@app.get("/tickets")
+def api_tickets() -> list:
+    conn = get_connection(DEFAULT_DB_PATH)
+    try:
+        rows = conn.execute("SELECT * FROM tickets ORDER BY created_ts DESC").fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
 @app.get("/kb")
 def api_kb() -> list:
     return [
